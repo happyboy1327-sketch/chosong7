@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>단어 검색</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25em;
+        }
+
+        .container {
+            background: white;
+            border-radius: 0.75em;
+            box-shadow: 0 1.25em 3.75em rgba(0, 0, 0, 0.3);
+            max-width: 37.5em;
+            width: 100%;
+            padding: 2.5em;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 1.875em;
+            font-size: 1.75em;
+        }
+
+        .home-btn {
+            position: fixed;
+            top: 1.25em;
+            left: 1.25em;
+            background: #666;
+            padding: 0.625em 1.25em;
+            font-size: 0.875em;
+            color: white;
+            border: none;
+            border-radius: 0.5em;
+            cursor: pointer;
+            transition: background 0.3s;
+            z-index: 100;
+        }
+
+        .home-btn:hover {
+            background: #555;
+        }
+
+        .home-btn:active {
+            transform: scale(0.95);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0.625em;
+            margin-bottom: 1.875em;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 0.75em 1em;
+            border: 0.125em solid #e0e0e0;
+            border-radius: 0.5em;
+            font-size: 1em;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 0.75em 1.5em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 0.5em;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .add-btn {
+            background: #4CAF50;
+            padding: 0.5em 0.75em;
+            font-size: 0.875em;
+            min-width: 3.125em;
+        }
+
+        .add-btn:hover {
+            background: #45a049;
+        }
+
+        .results {
+            max-height: 31.25em;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            padding: 0.9375em;
+            border: 0.0625em solid #e0e0e0;
+            border-radius: 0.5em;
+            margin-bottom: 0.625em;
+            transition: all 0.2s;
+        }
+
+        .result-item:hover {
+            background: #f5f5f5;
+            border-color: #667eea;
+        }
+
+        .word {
+            font-size: 1.125em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.3125em;
+        }
+
+        .hint {
+            font-size: 0.875em;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .no-results {
+            text-align: center;
+            color: #999;
+            padding: 2.5em 1.25em;
+            font-size: 1em;
+        }
+
+        .result-count {
+            text-align: center;
+            color: #666;
+            font-size: 0.875em;
+            margin-bottom: 1.25em;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-size: 1em;
+            padding: 1.25em;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                padding: 2.5em 1.25em;
+            }
+            .container {
+                padding: 2.5em 1.875em;
+            }
+        }
+
+        @media screen and (max-width: 480px) {
+            html {
+                font-size: 14px;
+            }
+            body {
+                padding: 0.9em;
+            }
+            .container {
+                padding: 1.25em 0.9em;
+                border-radius: 0.625em;
+                max-width: 100%;
+            }
+            h1 {
+                font-size: 1.5em;
+                margin-bottom: 1.5em;
+            }
+            .home-btn {
+                top: 0.625em;
+                left: 0.625em;
+                padding: 0.5em 1em;
+                font-size: 0.75em;
+            }
+            .search-box {
+                gap: 0.5em;
+                margin-bottom: 1.5em;
+            }
+            input[type="text"] {
+                padding: 0.625em 0.75em;
+                font-size: 0.9em;
+            }
+            button {
+                padding: 0.625em 1em;
+                font-size: 0.9em;
+            }
+            .add-btn {
+                padding: 0.4em 0.6em;
+                font-size: 0.75em;
+                min-width: 2.5em;
+            }
+            .word {
+                font-size: 1em;
+            }
+            .hint {
+                font-size: 0.8em;
+            }
+            .no-results {
+                padding: 2em 1em;
+                font-size: 0.9em;
+            }
+            .result-item {
+                padding: 0.75em;
+                margin-bottom: 0.5em;
+            }
+            .results {
+                max-height: 25em;
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #1a237e 0%, #0d47a1 100%);
+            }
+            .container {
+                background: #1e1e1e;
+                color: #fff;
+            }
+            h1 {
+                color: #64b5f6;
+            }
+            input[type="text"] {
+                background: #2a2a2a;
+                color: #fff;
+                border-color: #444;
+            }
+            input[type="text"]:focus {
+                border-color: #64b5f6;
+            }
+            .word {
+                color: #fff;
+            }
+            .hint {
+                color: #bbb;
+            }
+            .no-results {
+                color: #888;
+            }
+            .result-item {
+                border-color: #444;
+            }
+            .result-item:hover {
+                background: #2a2a2a;
+                border-color: #667eea;
+            }
+            .result-count {
+                color: #bbb;
+            }
+            .loading {
+                color: #64b5f6;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="home-btn" onclick="window.location.href='/index.html'">🏠 홈</button>
+    <div class="container">
+        <h1>📖 단어 검색</h1>
+        
+        <div class="search-box">
+            <input 
+                type="text" 
+                id="searchInput" 
+                placeholder="검색할 단어를 입력하세요..."
+                autocomplete="off"
+            >
+            <button onclick="search()">검색</button>
+        </div>
+
+        <div id="resultCount" class="result-count"></div>
+        <div id="results" class="results"></div>
+    </div>
+
+<script>
+const searchInput = document.getElementById('searchInput');
+const resultsDiv = document.getElementById('results');
+const resultCountDiv = document.getElementById('resultCount');
+
+// 엔터 키로 검색
+searchInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') search();
+});
+
+function escapeHtml(text = '') {
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+    return String(text).replace(/[&<>"']/g, m => map[m]);
+}
+
+async function search() {
+    const word = searchInput.value.trim();
+
+    if (!word) {
+        resultsDiv.innerHTML = '<div class="no-results">검색어를 입력하세요.</div>';
+        resultCountDiv.innerHTML = '';
+        return;
+    }
+
+    resultsDiv.innerHTML = '<div class="loading">검색 중...</div>';
+    resultCountDiv.innerHTML = '';
+
+    try {
+        // 서버는 word 파라미터를 받는다.
+        const res = await fetch(`/api/search?q=${encodeURIComponent(word)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        
+        const data = await res.json();  // 서버의 검색 결과 배열
+
+        if (!Array.isArray(data) || data.length === 0) {
+            resultsDiv.innerHTML = '<div class="no-results">검색 결과가 없습니다.</div>';
+            resultCountDiv.innerHTML = '';
+            return;
+        }
+
+        resultCountDiv.innerHTML = `검색 결과: ${data.length}개`;
+
+        resultsDiv.innerHTML = data.map(item => `
+            <div class="result-item">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div class="word">${escapeHtml(item.word)}</div>
+                        ${item.hint ? `<div class="hint">${escapeHtml(item.hint)}</div>` : ''}
+                    </div>
+                    <button class="add-btn" data-word="${escapeHtml(item.word)}" data-hint="${escapeHtml(item.hint || '')}">+</button>
+                </div>
+            </div>
+        `).join('');
+
+        // 동적 버튼 이벤트 바인딩
+        resultsDiv.querySelectorAll('.add-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                addToQuiz(btn.dataset.word, btn.dataset.hint);
+            });
+        });
+
+    } catch (error) {
+        resultsDiv.innerHTML = '<div class="no-results">오류가 발생했습니다.</div>';
+        console.error('Search error:', error);
+    }
+}
+
+async function addToQuiz(word, hint) {
+    try {
+        const res = await fetch(`/api/add-word?word=${encodeURIComponent(word)}&hint=${encodeURIComponent(hint)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const result = await res.json();
+        alert(result.message || '추가 완료');
+    } catch (error) {
+        alert('추가 실패: ' + (error.message || error));
+    }
+}
+
+// 페이지 로드 시 포커스
+searchInput.focus();
+</script>
+</body>
+</html>
