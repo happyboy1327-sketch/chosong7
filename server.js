@@ -217,61 +217,82 @@ app.get("/api/search", async (req, res) => {
 
   let responded = false;
 
-  yauzl.open(ZIP_PATH, { lazyEntries: true, decodeStrings: false }, (err, zipfile) => {
-    if (err || !zipfile) {
-      if (!responded) {
-        responded = true;
-        return res.json(results);   // DB 결과만이라도 반환
-      }
-      return;
+  yauzl.open(ZIP_PATH, { lazyEntries: true, decodeStrings: true }, (err, zipfile) => {
+  if (err || !zipfile) {
+    if (!responded) {
+      responded = true;
+      return res.json(results);
+    }
+    return;
+  }
+
+  zipfile.readEntry();
+
+  zipfile.on("entry", entry => {
+    // entry.fileName은 이제 문자열
+    const filename = typeof entry.fileName === "string" ? entry.fileName : entry.fileName.toString("utf8");
+    if (!/\.json$/i.test(filename)) {
+      return zipfile.readEntry();
     }
 
-    zipfile.readEntry();
-
-    zipfile.on("entry", entry => {
-      if (!/\.json$/i.test(entry.fileName)) {
+    zipfile.openReadStream(entry, (err, stream) => {
+      if (err || !stream) {
+        console.error("openReadStream error:", err);
         return zipfile.readEntry();
       }
 
-      zipfile.openReadStream(entry, (err, stream) => {
-        if (err || !stream) {
-          return zipfile.readEntry();
-        }
-
-        const chunks = [];
-        stream.on("data", ch => chunks.push(ch));
-        stream.on("end", () => {
-          try {
-            const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-            const items = parsed?.channel?.item;
-
-            if (Array.isArray(items)) {
-              for (const raw of items) {
-                const wordRaw = raw?.word_info?.word;
-                if (!wordRaw) continue;
-
-                if (wordRaw.toLowerCase().includes(q.toLowerCase())) {
-                  const hint = extractHint(raw.word_info?.pos_info, raw.word_info);
-                  results.push({
-                    word: wordRaw,
-                    hint: hint || "정의 없음"
-                  });
-                }
+      const chunks = [];
+      stream.on("data", ch => chunks.push(ch));
+      stream.on("end", () => {
+        try {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          const items = parsed?.channel?.item;
+          if (Array.isArray(items)) {
+            for (const raw of items) {
+              const wordRaw = raw?.word_info?.word;
+              if (!wordRaw) continue;
+              if (wordRaw.toLowerCase().includes(q.toLowerCase())) {
+                const hint = extractHint(raw.word_info?.pos_info, raw.word_info);
+                results.push({ word: wordRaw, hint: hint || "정의 없음" });
               }
             }
-          } catch (e) {}
-          zipfile.readEntry();
-        });
+          }
+        } catch (e) {
+          console.error("JSON parse or processing error:", e);
+        }
+        zipfile.readEntry();
+      });
+
+      stream.on("error", e => {
+        console.error("stream error:", e);
+        zipfile.readEntry();
       });
     });
-
-    zipfile.on("end", () => {
-      if (!responded) {
-        responded = true;
-        return res.json(results);
-      }
-    });
   });
+
+  zipfile.on("error", err => {
+    console.error("zipfile error:", err);
+    if (!responded) {
+      responded = true;
+      return res.json(results);
+    }
+  });
+
+  zipfile.on("end", () => {
+    if (!responded) {
+      responded = true;
+      return res.json(results);
+    }
+  });
+
+  // 안전장치: 일정 시간 후에도 응답이 없으면 결과 반환
+  setTimeout(() => {
+    if (!responded) {
+      responded = true;
+      console.warn("zip processing timeout, returning partial results");
+      return res.json(results);
+    }
+  }, 5000); // 필요시 시간 조정
 });
 
 // =====================
